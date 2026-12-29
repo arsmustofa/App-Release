@@ -1,0 +1,67 @@
+name: Extract ZIP (Friendly)
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_mode:
+        description: 'Pilih file zip (auto = semua/terbaru, atau isi nama file)'
+        required: true
+        default: 'auto'
+        type: string
+      target_folder:
+        description: 'Pilih lokasi ekstrak'
+        required: true
+        default: '.'
+        type: choice
+        options:
+          - '.'
+          - 'extracted'
+          - 'src'
+          - 'public'
+      keep_zip:
+        description: 'Simpan file zip setelah diekstrak?'
+        required: true
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Extract
+        run: |
+          DEST="${{ inputs.target_folder }}"
+          mkdir -p "$DEST"
+
+          if [ "${{ inputs.zip_mode }}" = "auto" ]; then
+            mapfile -t ZIPS < <(find . -maxdepth 3 -type f -name "*.zip" ! -path "./.git/*")
+            if [ ${#ZIPS[@]} -eq 0 ]; then
+              echo "Tidak ada file .zip ditemukan."
+              exit 1
+            fi
+            for z in "${ZIPS[@]}"; do
+              unzip -o "$z" -d "$DEST"
+              [ "${{ inputs.keep_zip }}" = "false" ] && rm -f "$z"
+            done
+          else
+            [ -f "${{ inputs.zip_mode }}" ] || { echo "File tidak ada: ${{ inputs.zip_mode }}"; exit 1; }
+            unzip -o "${{ inputs.zip_mode }}" -d "$DEST"
+            [ "${{ inputs.keep_zip }}" = "false" ] && rm -f "${{ inputs.zip_mode }}"
+          fi
+
+      - name: Commit & push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "Extract zip to $DEST" || exit 0
+          git push
