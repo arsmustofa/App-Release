@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app/src/main/res/drawable-nodpi/ic_fg.png" width="180" alt="MHW Line-4">
+<img src="logo_mhw.png" width="180" alt="MHW Line-4">
 
 # MHW LINE-4 Integrated Apps
 
